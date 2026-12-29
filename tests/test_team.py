@@ -71,7 +71,7 @@ class Round(unittest.TestCase):
         self.mock.return_value = subprocess.CompletedProcess([], 0, b'', b'')
         with self.assertRaises(SystemExit):
             team.main()
-        self.assertTrue((team.BASE / 'running.lock').exists())
+        self.assertFalse((team.BASE / 'running.lock').exists())
         self.assertEqual(self.mock.call_count, 1)
 
     def test_timeout_stops_review(self):

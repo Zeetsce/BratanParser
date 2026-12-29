@@ -85,7 +85,9 @@ def run(role, phase, plan):
     print('START', tag, flush=True)
     marker = f'TEAM_OK {tag}'
     prompt = (f'TEAM_PHASE {tag}. Прочти TEAM.md. Не запускай сессии, team.py или выпуск. '
-              'plan: распредели задачи через gh; work: выполни свою задачу; review: проверь PR и интегрируй готовые. '
+              'План ниже уже утверждён владельцем. plan: сам создай отсутствующие задачи через gh issue create '
+              'от имени владельца по этому плану, пустой список допустим, не дублируй существующие; '
+              'work: выполни свою задачу; review: проверь PR и интегрируй готовые. '
               'Выполни только свою фазу. Дай краткий отчёт с номерами, проверками, рисками. '
               'При ошибках, отсутствии задачи, блокировке или отказе разрешений закончи TEAM_BLOCKED. '
               f'Только при выполнении фазы последняя отдельная строка: {marker}\n{plan}')
@@ -129,11 +131,20 @@ def main():
                                           '--jq', '.viewerPermission'], cwd=HERE, timeout=30)
     if permission.strip() not in (b'ADMIN', b'MAINTAIN', b'WRITE'):
         raise SystemExit('GitHub write access required')
-    (BASE / message).touch(exist_ok=False)
     lock = BASE / 'running.lock'
     lock.touch(exist_ok=False)
     try:
+        (BASE / message).touch(exist_ok=False)
+    except BaseException:
+        lock.unlink()
+        raise
+    try:
         cycle(plan)
+    except SystemExit as exc:
+        if str(exc) == 'Unconfirmed result: plan:coordinator':
+            lock.unlink()
+            raise SystemExit('STOP planning finished without confirmation; lock released') from None
+        raise
     except BaseException as exc:
         raise SystemExit(f'STOP {type(exc).__name__}: {exc if isinstance(exc, SystemExit) else "check last START"}; lock retained') from None
     lock.unlink()
