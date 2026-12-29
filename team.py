@@ -58,7 +58,8 @@ def approved():
     if (info['agent'] != LEAD or info.get('parentID') or info.get('fork') or
             Path(info['location']['directory']).resolve() != HERE):
         raise SystemExit('Expected primary coordinator')
-    history = api(endpoint + '/message?order=desc&limit=32')
+    history = [m for m in api(endpoint + '/message?order=desc&limit=32')
+               if m['type'] != 'idle']
     for i, msg in enumerate(history):
         if msg['type'] != 'assistant':
             break

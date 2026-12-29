@@ -27,7 +27,7 @@ class Round(unittest.TestCase):
         self.prev = dict(type='assistant', agent=team.LEAD, finish='stop',
                          content=[dict(type='text', text=self.plan)])
         self.enterContext(patch('team.api', side_effect=lambda url: self.info if '?' not in url else
-                                [dict(type='assistant'), self.user, self.prev]))
+                                [dict(type='assistant'), self.user, dict(type='idle'), self.prev]))
         self.calls = []
         self.barrier = threading.Barrier(4, timeout=5)
         self.mock = self.enterContext(patch('team.subprocess.run', side_effect=self.fake))
